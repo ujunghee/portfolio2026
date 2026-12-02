@@ -1,5 +1,6 @@
 import {
   ACESFilmicToneMapping,
+  Box3,
   BufferGeometry,
   Color,
   DirectionalLight,
@@ -15,10 +16,12 @@ import {
   Object3D,
   PerspectiveCamera,
   Points,
+  Quaternion,
   SRGBColorSpace,
   Scene,
   ShaderMaterial,
   TextureLoader,
+  Vector3,
   WebGLRenderer,
 } from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
@@ -324,6 +327,50 @@ function createSardines(gltf) {
   return { mesh, seeds, fades }
 }
 
+const DEG = Math.PI / 180
+const AXIS_X = new Vector3(1, 0, 0)
+const AXIS_Z = new Vector3(0, 0, 1)
+const SWING = new Quaternion()
+
+function bindDiverPose(root) {
+  const bones = new Map()
+  root.traverse((object) => {
+    if (object.isBone) bones.set(object.name, object)
+    if (object.isMesh) object.frustumCulled = false
+  })
+  const rest = new Map()
+  bones.forEach((bone) => rest.set(bone, bone.quaternion.clone()))
+  const pose = (name, turns) => {
+    const bone = bones.get(name)
+    if (!bone) return
+    bone.quaternion.copy(rest.get(bone))
+    for (const [axis, angle] of turns) {
+      SWING.setFromAxisAngle(axis, angle)
+      bone.quaternion.multiply(SWING)
+    }
+  }
+  return {
+    update(time) {
+      const kick = Math.sin(time * 2.6)
+      const sway = Math.sin(time * 2.6 + 0.35) * 5 * DEG
+      pose('mixamorigLeftArm', [[AXIS_Z, -35 * DEG + sway], [AXIS_X, 30 * DEG]])
+      pose('mixamorigRightArm', [[AXIS_Z, 35 * DEG - sway], [AXIS_X, 30 * DEG]])
+      pose('mixamorigLeftForeArm', [[AXIS_X, 38 * DEG + sway * 0.35]])
+      pose('mixamorigRightForeArm', [[AXIS_X, 38 * DEG - sway * 0.35]])
+      pose('mixamorigLeftHand', [[AXIS_X, sway * 0.3]])
+      pose('mixamorigRightHand', [[AXIS_X, -sway * 0.3]])
+      pose('mixamorigLeftUpLeg', [[AXIS_X, kick * 14 * DEG]])
+      pose('mixamorigRightUpLeg', [[AXIS_X, -kick * 14 * DEG]])
+      pose('mixamorigLeftLeg', [[AXIS_X, kick * 8 * DEG]])
+      pose('mixamorigRightLeg', [[AXIS_X, -kick * 8 * DEG]])
+      pose('mixamorigLeftFoot', [[AXIS_Z, -kick * 7 * DEG]])
+      pose('mixamorigRightFoot', [[AXIS_Z, kick * 7 * DEG]])
+      pose('mixamorigLeftToeBase', [[AXIS_Z, -kick * 9 * DEG]])
+      pose('mixamorigRightToeBase', [[AXIS_Z, kick * 9 * DEG]])
+    },
+  }
+}
+
 export async function createExperience(canvas) {
   const ticket = ++generation
   cancelAnimationFrame(frameId)
@@ -363,6 +410,25 @@ export async function createExperience(canvas) {
 
   const dustMap = await new TextureLoader().loadAsync('/textures/BubbleSimple.png')
   dustMap.colorSpace = SRGBColorSpace
+
+  const diverGltf = await loadModel('/new-models/scuba_diver.glb')
+  const diver = diverGltf.scene
+  prepareMaterials(diver)
+  const pose = bindDiverPose(diver)
+  pose.update(0)
+  const holder = new Group()
+  holder.add(diver)
+  diver.rotation.y = -Math.PI / 2
+  diver.updateMatrixWorld(true)
+  const diverSize = new Vector3()
+  const diverCenter = new Vector3()
+  const diverBox = new Box3().setFromObject(diver)
+  diverBox.getSize(diverSize)
+  diverBox.getCenter(diverCenter)
+  const diverFit = 1.65 / Math.max(diverSize.y, 0.001)
+  diver.scale.multiplyScalar(diverFit)
+  diver.position.copy(diverCenter).multiplyScalar(-diverFit)
+  scene.add(holder)
 
   const tanHalf = Math.tan((camera.fov * Math.PI) / 360)
   const distance = 1.7 * 0.78 / tanHalf
@@ -424,6 +490,9 @@ export async function createExperience(canvas) {
     const delta = Math.min((now - (frame.last || now)) / 1000, 0.05)
     frame.last = now
     timeUniform.value = elapsed
+    pose.update(elapsed)
+    holder.position.y = Math.sin(elapsed * 0.5) * 0.055
+    holder.rotation.z = 18 * Math.PI / 180
     bubbles.update(delta)
     fish.forEach((swimmer) => {
       const spec = swimmer.userData.spec
