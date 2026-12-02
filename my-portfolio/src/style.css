@@ -1,0 +1,154 @@
+html,
+body {
+  margin: 0;
+  width: 100%;
+  min-height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: none;
+  background: linear-gradient(180deg, #8ee7f2 0%, #3cb9d6 58%, #1a93b8 100%) fixed;
+  color: #e7f6ff;
+  font-family: "Segoe UI", sans-serif;
+}
+
+#webgl {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: transparent;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  display: none;
+}
+
+#scroll-space {
+  height: 200vh;
+  pointer-events: none;
+}
+
+#hud,
+#hint {
+  position: fixed;
+  z-index: 2;
+  pointer-events: none;
+}
+
+#hud {
+  right: 28px;
+  bottom: 24px;
+  text-align: right;
+}
+
+#depth {
+  display: block;
+  font-size: 42px;
+  letter-spacing: 0.04em;
+}
+
+#hud small,
+#hint,
+#project-depth {
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+#hint {
+  left: 28px;
+  bottom: 28px;
+  margin: 0;
+  opacity: 0.8;
+}
+
+#nearby {
+  position: fixed;
+  z-index: 3;
+  margin: 0;
+  transform: translate(-50%, -160%);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  font-size: 13px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+  text-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+}
+
+#nearby.is-visible {
+  opacity: 0.9;
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  background: #040b16;
+  transition: opacity 0.6s ease;
+}
+
+#loading.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#project {
+  width: min(440px, calc(100vw - 48px));
+  margin: auto;
+  padding: 28px 28px 32px;
+  border: 0;
+  border-radius: 18px;
+  color: #e7f6ff;
+  background: rgba(3, 14, 24, 0.88);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+
+#project::backdrop {
+  background: rgba(0, 6, 12, 0.28);
+}
+
+#project h2 {
+  margin: 8px 0 12px;
+  font-size: 36px;
+  font-weight: 500;
+}
+
+#project p {
+  margin: 0;
+  line-height: 1.6;
+}
+
+#project-close {
+  float: right;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (max-width: 720px) {
+  #depth {
+    font-size: 32px;
+  }
+
+  #hud,
+  #hint {
+    left: 16px;
+    right: 16px;
+  }
+
+  #hud {
+    top: 16px;
+    bottom: auto;
+    text-align: left;
+  }
+
+  #hint {
+    bottom: 16px;
+  }
+}

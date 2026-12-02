@@ -9,6 +9,9 @@ lerna-debug.log*
 
 node_modules
 dist
+
+# 예전 대형 모델. new-models는 저장소에 남긴다.
+public/models/
 dist-ssr
 *.local
 

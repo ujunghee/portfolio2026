@@ -1,0 +1,5 @@
+my-portfolio/public/new-models/temple_ruins.glb filter=lfs diff=lfs merge=lfs -text
+my-portfolio/public/new-models/treasure_chest.glb filter=lfs diff=lfs merge=lfs -text
+my-portfolio/public/new-models/shipwreck.glb filter=lfs diff=lfs merge=lfs -text
+my-portfolio/public/new-models/glow_coral.glb filter=lfs diff=lfs merge=lfs -text
+my-portfolio/public/new-models/coral.glb filter=lfs diff=lfs merge=lfs -text
