@@ -19,27 +19,58 @@ import {
   Scene,
   ShaderMaterial,
   TextureLoader,
-  Vector3,
   WebGLRenderer,
 } from 'three'
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { loadModel, prepareMaterials } from '../loadModel.js'
 
 let frameId = 0
 let generation = 0
 let rendererHandle = null
+let controlsHandle = null
 
-const SPAN = 14
-const SARDINE_BANDS = [
-  { count: 15, y: 0.2, z: -1.55, spreadY: 0.9, spreadZ: 1.05, speed: 0.26, scale: 0.6, dir: 1 },
+const RANGE = 18
+const SARDINE_SCHOOLS = [
+  { count: 9, x: -1.4, y: 0.35, z: -2.4, heading: 0.25, spread: [2.8, 0.7, 1.7], speed: 0.34, scale: 0.56 },
+  { count: 8, x: 1.6, y: -0.95, z: 2.6, heading: 2.35, spread: [2.4, 0.65, 1.8], speed: 0.26, scale: 0.5 },
+  { count: 7, x: -2.2, y: 1.45, z: 1.3, heading: -1.2, spread: [2.2, 0.55, 1.5], speed: 0.4, scale: 0.44 },
+  { count: 7, x: 2.8, y: -1.65, z: -3.6, heading: 1.45, spread: [2.6, 0.75, 1.6], speed: 0.22, scale: 0.62 },
+  { count: 6, x: -3.2, y: 0.45, z: 3.3, heading: -2.55, spread: [2.2, 0.6, 1.4], speed: 0.3, scale: 0.4 },
+  { count: 7, x: 3.5, y: 0.45, z: 0.2, heading: -0.5, spread: [1.8, 0.7, 1.6], speed: 0.3, scale: 0.48 },
+  { count: 7, x: -3.6, y: -0.35, z: -0.3, heading: 1.15, spread: [1.8, 0.65, 1.5], speed: 0.28, scale: 0.46 },
+  { count: 6, x: 2.4, y: 1.25, z: 1.1, heading: 2.8, spread: [1.6, 0.5, 1.3], speed: 0.24, scale: 0.4 },
+  { count: 6, x: -2.6, y: -1.15, z: 0.9, heading: -2.05, spread: [1.7, 0.55, 1.4], speed: 0.34, scale: 0.42 },
+  { count: 5, x: 4.4, y: -0.7, z: -1.3, heading: 0.7, spread: [2.0, 0.6, 1.4], speed: 0.22, scale: 0.38 },
+  { count: 5, x: -4.2, y: 0.85, z: 1.5, heading: -1.6, spread: [2.0, 0.55, 1.3], speed: 0.26, scale: 0.36 },
+]
+const GRAY_WANDERERS = [
+  { count: 1, x: 1.1, y: 0.85, z: -0.8, heading: 0.95, speed: 0.2, scale: 0.5, spread: [0.1, 0.06, 0.1] },
+  { count: 1, x: -0.7, y: -0.45, z: 1.6, heading: -1.45, speed: 0.17, scale: 0.46, spread: [0.1, 0.06, 0.1] },
+  { count: 2, x: 2.1, y: 1.55, z: -2.6, heading: 2.05, speed: 0.19, scale: 0.42, spread: [0.4, 0.18, 0.32] },
+  { count: 1, x: -2.4, y: 0.15, z: -1.4, heading: -0.35, speed: 0.27, scale: 0.52, spread: [0.1, 0.06, 0.1] },
+  { count: 1, x: 0.5, y: -1.25, z: 0.4, heading: 1.65, speed: 0.15, scale: 0.4, spread: [0.1, 0.06, 0.1] },
+  { count: 2, x: -1.5, y: -0.85, z: 2.5, heading: -2.45, speed: 0.23, scale: 0.44, spread: [0.38, 0.16, 0.3] },
+  { count: 1, x: 3.0, y: 0.05, z: 1.1, heading: 0.2, speed: 0.29, scale: 0.38, spread: [0.1, 0.06, 0.1] },
+  { count: 1, x: -0.2, y: 1.75, z: -0.4, heading: 2.85, speed: 0.18, scale: 0.48, spread: [0.1, 0.06, 0.1] },
 ]
 const COMPANIONS = [
-  { url: '/new-models/blue_tang.glb', scale: 0.72, y: 0.9, z: -1.35, speed: 0.4, phase: 2.4, amp: 0.08, tail: 4.2, min: -0.477, max: 0.474 },
-  { url: '/new-models/blue_tang.glb', scale: 0.58, y: -0.62, z: -2.15, speed: -0.32, phase: 8.1, amp: 0.08, tail: 4.2, min: -0.477, max: 0.474 },
-  { url: '/new-models/blue_tang.glb', scale: 0.48, y: 0.28, z: -3.3, speed: 0.48, phase: 12.6, amp: 0.07, tail: 4.2, min: -0.477, max: 0.474 },
-  { url: '/new-models/butterflyfish.glb', scale: 0.38, y: -0.2, z: -1.05, speed: -0.28, phase: 4.6, amp: 0.12, tail: 2.4, min: -0.951, max: 0.951 },
-  { url: '/new-models/butterflyfish.glb', scale: 0.32, y: 1.08, z: -2.7, speed: 0.26, phase: 16.2, amp: 0.12, tail: 2.4, min: -0.951, max: 0.951 },
-  { url: '/new-models/angelfish.glb', scale: 0.34, y: 0.48, z: -2.45, speed: 0.22, phase: 6.8, amp: 0.05, tail: 1.8, min: -0.921, max: 0.921 },
-  { url: '/new-models/angelfish.glb', scale: 0.28, y: -0.9, z: -1.75, speed: -0.2, phase: 18.4, amp: 0.05, tail: 1.8, min: -0.921, max: 0.921 },
+  { url: '/new-models/blue_tang.glb', scale: 0.7, y: 1.25, lane: -3.4, heading: 0.45, speed: 0.38, phase: 1.2, amp: 0.08, tail: 4.2, min: -0.477, max: 0.474 },
+  { url: '/new-models/blue_tang.glb', scale: 0.54, y: -1.45, lane: 2.8, heading: 2.7, speed: 0.3, phase: 8.1, amp: 0.08, tail: 4.2, min: -0.477, max: 0.474 },
+  { url: '/new-models/blue_tang.glb', scale: 0.46, y: 0.15, lane: 4.8, heading: -1.35, speed: 0.44, phase: 12.6, amp: 0.07, tail: 4.2, min: -0.477, max: 0.474 },
+  { url: '/new-models/blue_tang.glb', scale: 0.4, y: -0.35, lane: -5.4, heading: 1.85, speed: 0.26, phase: 5.4, amp: 0.07, tail: 4.2, min: -0.477, max: 0.474 },
+  { url: '/new-models/butterflyfish.glb', scale: 0.36, y: 1.7, lane: 1.4, heading: -0.75, speed: 0.24, phase: 4.6, amp: 0.12, tail: 2.4, min: -0.951, max: 0.951 },
+  { url: '/new-models/butterflyfish.glb', scale: 0.3, y: -1.85, lane: -2.2, heading: 2.15, speed: 0.22, phase: 16.2, amp: 0.12, tail: 2.4, min: -0.951, max: 0.951 },
+  { url: '/new-models/butterflyfish.glb', scale: 0.28, y: 0.55, lane: 3.6, heading: 0.95, speed: 0.3, phase: 9.4, amp: 0.11, tail: 2.4, min: -0.951, max: 0.951 },
+  { url: '/new-models/angelfish.glb', scale: 0.34, y: -0.15, lane: -4.2, heading: -2.25, speed: 0.2, phase: 6.8, amp: 0.05, tail: 1.8, min: -0.921, max: 0.921 },
+  { url: '/new-models/angelfish.glb', scale: 0.26, y: 1.95, lane: 0.6, heading: 1.15, speed: 0.18, phase: 18.4, amp: 0.05, tail: 1.8, min: -0.921, max: 0.921 },
+  { url: '/new-models/angelfish.glb', scale: 0.3, y: -1.15, lane: 5.4, heading: 3.05, speed: 0.22, phase: 3.2, amp: 0.05, tail: 1.8, min: -0.921, max: 0.921 },
+  { url: '/new-models/blue_tang.glb', scale: 0.5, y: 0.35, lane: 3.3, heading: 1.55, speed: 0.32, phase: 2.2, amp: 0.08, tail: 4.2, min: -0.477, max: 0.474 },
+  { url: '/new-models/butterflyfish.glb', scale: 0.32, y: -0.55, lane: -3.1, heading: -1.6, speed: 0.26, phase: 7.5, amp: 0.11, tail: 2.4, min: -0.951, max: 0.951 },
+  { url: '/new-models/angelfish.glb', scale: 0.28, y: 0.9, lane: 2.6, heading: 4.7, speed: 0.2, phase: 11.1, amp: 0.05, tail: 1.8, min: -0.921, max: 0.921 },
+  { url: '/new-models/butterflyfish.glb', scale: 0.4, y: 0.95, lane: 2.15, heading: 2.11, speed: 0.24, phase: 0.15, amp: 0.12, tail: 2.4, min: -0.951, max: 0.951 },
+  { url: '/new-models/butterflyfish.glb', scale: 0.34, y: 1.22, lane: 2.45, heading: 2.11, speed: 0.24, phase: 0.55, amp: 0.12, tail: 2.4, min: -0.951, max: 0.951 },
+  { url: '/new-models/butterflyfish.glb', scale: 0.32, y: 0.68, lane: 1.85, heading: 2.11, speed: 0.24, phase: -0.2, amp: 0.12, tail: 2.4, min: -0.951, max: 0.951 },
+  { url: '/new-models/butterflyfish.glb', scale: 0.37, y: 1.05, lane: 2.6, heading: 2.11, speed: 0.24, phase: 0.85, amp: 0.12, tail: 2.4, min: -0.951, max: 0.951 },
 ]
 
 const timeUniform = { value: 0 }
@@ -61,9 +92,10 @@ function bindTailMaterial(material, { phase = 0, speed, amp, min, max, instanced
     shader.uniforms.uMax = { value: max }
     if (!instanced) shader.uniforms.uPhase = phaseUniform
     const decl = instanced
-      ? 'attribute float instancePhase;'
+      ? 'attribute float instancePhase;\n        attribute float instanceFade;\n        varying float vFade;'
       : 'uniform float uPhase;'
     const wave = tailGlsl.replace('PHASE', instanced ? 'instancePhase' : 'uPhase')
+    const fadeAssign = instanced ? 'vFade = instanceFade;' : ''
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         uniform float uTime;
@@ -73,7 +105,15 @@ function bindTailMaterial(material, { phase = 0, speed, amp, min, max, instanced
         uniform float uMax;
         ${decl}`)
       .replace('#include <skinning_vertex>', `#include <skinning_vertex>
-        ${wave}`)
+        ${wave}
+        ${fadeAssign}`)
+    if (instanced) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          varying float vFade;`)
+        .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+          gl_FragColor.a *= vFade;`)
+    }
   }
   material.customProgramCacheKey = () => `opening-tail-${instanced ? 'school' : phase}-${speed}-${amp}`
 }
@@ -111,33 +151,64 @@ function bindTail(root, spec) {
 }
 
 function wrap(value) {
-  const modulo = ((value + SPAN / 2) % SPAN + SPAN) % SPAN
-  return modulo - SPAN / 2
+  const modulo = ((value + RANGE / 2) % RANGE + RANGE) % RANGE
+  return modulo - RANGE / 2
 }
 
-function createDrifters(map, sizeScale) {
-  const count = 28
-  const riseTop = 1.55
-  const riseBottom = -1.2
+function edgeFade(x, z) {
+  const room = RANGE / 2 - Math.max(Math.abs(x), Math.abs(z))
+  const t = Math.min(Math.max(room / 2.8, 0), 1)
+  return t * t * (3 - 2 * t)
+}
+
+function fadeModel(root, amount) {
+  root.traverse((child) => {
+    if (!child.isMesh) return
+    const materials = Array.isArray(child.material) ? child.material : [child.material]
+    materials.forEach((material) => {
+      material.transparent = true
+      material.opacity = amount
+      material.depthWrite = amount > 0.92
+    })
+  })
+}
+
+function cruise(heading, travel, lane) {
+  const side = heading + Math.PI / 2
+  return {
+    x: wrap(Math.cos(heading) * travel + Math.cos(side) * lane),
+    z: wrap(Math.sin(heading) * travel + Math.sin(side) * lane),
+    yaw: Math.PI / 2 - heading,
+  }
+}
+
+function createSeaBubbles(map, sizeScale) {
+  const count = 220
+  const span = 6.2
+  const low = -2.4
+  const high = 2.4
   const positions = new Float32Array(count * 3)
   const sizes = new Float32Array(count)
   const alphas = new Float32Array(count)
-  const tints = new Float32Array(count)
   const speed = new Float32Array(count)
+  const phase = new Float32Array(count)
+  const homeX = new Float32Array(count)
+  const homeZ = new Float32Array(count)
   for (let i = 0; i < count; i += 1) {
-    positions[i * 3] = (Math.random() - 0.5) * 4.4
-    positions[i * 3 + 1] = riseBottom + Math.random() * (riseTop - riseBottom)
-    positions[i * 3 + 2] = -0.2 - Math.random() * 2.6
-    sizes[i] = 0.055 + Math.random() * 0.04
-    alphas[i] = 0.42 + Math.random() * 0.22
-    tints[i] = Math.random()
-    speed[i] = 0.09 + Math.random() * 0.07
+    homeX[i] = (Math.random() - 0.5) * span * 2
+    homeZ[i] = (Math.random() - 0.5) * span * 2
+    positions[i * 3] = homeX[i]
+    positions[i * 3 + 1] = low + Math.random() * (high - low)
+    positions[i * 3 + 2] = homeZ[i]
+    sizes[i] = 0.038 + Math.random() * 0.034
+    alphas[i] = 0.62 + Math.random() * 0.28
+    speed[i] = 0.06 + Math.random() * 0.07
+    phase[i] = Math.random() * Math.PI * 2
   }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
   geometry.setAttribute('aSize', new Float32BufferAttribute(sizes, 1))
   geometry.setAttribute('aAlpha', new Float32BufferAttribute(alphas, 1))
-  geometry.setAttribute('aTint', new Float32BufferAttribute(tints, 1))
   const points = new Points(geometry, createBubbleMaterial(map, sizeScale))
   points.frustumCulled = false
   points.renderOrder = 3
@@ -145,11 +216,14 @@ function createDrifters(map, sizeScale) {
     points,
     update(delta) {
       const position = geometry.attributes.position
+      const time = timeUniform.value
       for (let i = 0; i < count; i += 1) {
         let y = position.getY(i) + speed[i] * delta
-        if (y > riseTop) y = riseBottom
+        const drift = Math.sin(time * 0.35 + phase[i]) * 0.35
+        if (y > high) y = low
         position.setY(i, y)
-        position.setX(i, position.getX(i) + Math.sin(timeUniform.value * 0.4 + i) * 0.002)
+        position.setX(i, homeX[i] + drift)
+        position.setZ(i, homeZ[i] + Math.cos(time * 0.28 + phase[i]) * 0.35)
       }
       position.needsUpdate = true
     },
@@ -164,44 +238,28 @@ function createBubbleMaterial(map, sizeScale) {
     blending: NormalBlending,
     uniforms: {
       uMap: { value: map },
-      uTime: timeUniform,
       uSizeScale: sizeScale,
     },
     vertexShader: `
       attribute float aSize;
       attribute float aAlpha;
-      attribute float aTint;
       varying float vAlpha;
-      varying float vTint;
-      uniform float uTime;
       uniform float uSizeScale;
       void main() {
-        vec3 p = position;
-        p.x += sin(uTime * 0.8 + aTint * 14.0) * 0.008;
-        p.z += cos(uTime * 0.6 + aTint * 11.0) * 0.006;
-        vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
         gl_Position = projectionMatrix * mvPosition;
         gl_PointSize = aSize * uSizeScale / max(-mvPosition.z, 0.15);
         vAlpha = aAlpha;
-        vTint = aTint;
       }
     `,
     fragmentShader: `
       uniform sampler2D uMap;
       varying float vAlpha;
-      varying float vTint;
       void main() {
-        vec2 uv = gl_PointCoord;
-        float radius = length(uv - vec2(0.5));
-        if (radius > 0.48) discard;
-        vec4 tex = texture2D(uMap, uv);
-        float disc = smoothstep(0.48, 0.2, radius);
-        float yellow = smoothstep(0.05, 0.32, tex.r - tex.b);
-        vec3 rgb = mix(tex.rgb, vec3(0.9, 0.98, 1.0), yellow * 0.75);
-        float luma = dot(rgb, vec3(0.3, 0.59, 0.11));
-        rgb = mix(vec3(0.88, 0.97, 1.0), rgb, smoothstep(0.05, 0.6, luma));
-        vec3 tint = mix(vec3(1.0), vec3(0.72, 0.93, 1.0), vTint);
-        gl_FragColor = vec4(rgb * tint, disc * vAlpha);
+        vec4 tex = texture2D(uMap, gl_PointCoord);
+        if (tex.a < 0.04) discard;
+        float alpha = min(max(tex.a, 0.45) * vAlpha, 0.78);
+        gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);
       }
     `,
   })
@@ -213,26 +271,34 @@ function createSardines(gltf) {
     if (child.isMesh) source = child
   })
   const geometry = source.geometry.clone()
-  const count = SARDINE_BANDS.reduce((sum, band) => sum + band.count, 0)
+  const groups = SARDINE_SCHOOLS.concat(GRAY_WANDERERS)
+  const count = groups.reduce((sum, school) => sum + school.count, 0)
   const phases = new Float32Array(count)
   const seeds = []
   let cursor = 0
-  SARDINE_BANDS.forEach((band) => {
-    for (let i = 0; i < band.count; i += 1) {
+  groups.forEach((school) => {
+    for (let i = 0; i < school.count; i += 1) {
       phases[cursor] = Math.random() * Math.PI * 2
       seeds.push({
-        x: (Math.random() - 0.5) * SPAN,
-        y: band.y + (Math.random() - 0.5) * band.spreadY,
-        z: band.z + (Math.random() - 0.5) * band.spreadZ,
-        speed: band.speed * (0.82 + Math.random() * 0.36),
-        scale: band.scale * (0.82 + Math.random() * 0.4),
+        x: school.x,
+        y: school.y,
+        z: school.z,
+        along: (Math.random() - 0.5) * school.spread[0],
+        rise: (Math.random() - 0.5) * school.spread[1],
+        aside: (Math.random() - 0.5) * school.spread[2],
+        heading: school.heading,
+        speed: school.speed,
+        scale: school.scale * (0.84 + Math.random() * 0.32),
         phase: Math.random() * Math.PI * 2,
-        dir: band.dir,
       })
       cursor += 1
     }
   })
   geometry.setAttribute('instancePhase', new InstancedBufferAttribute(phases, 1))
+  const fades = new Float32Array(count).fill(1)
+  const fadeAttr = new InstancedBufferAttribute(fades, 1)
+  fadeAttr.setUsage(DynamicDrawUsage)
+  geometry.setAttribute('instanceFade', fadeAttr)
   const material = source.material.clone()
   material.metalness = 0.74
   material.roughness = 0.26
@@ -241,6 +307,8 @@ function createSardines(gltf) {
   material.envMapIntensity = 1.4
   material.color = new Color('#d5e4ea')
   material.side = DoubleSide
+  material.transparent = true
+  material.depthWrite = false
   bindTailMaterial(material, {
     speed: 6.4,
     amp: 0.075,
@@ -253,12 +321,14 @@ function createSardines(gltf) {
   mesh.frustumCulled = false
   mesh.castShadow = false
   mesh.receiveShadow = false
-  return { mesh, seeds }
+  return { mesh, seeds, fades }
 }
 
 export async function createExperience(canvas) {
   const ticket = ++generation
   cancelAnimationFrame(frameId)
+  controlsHandle?.dispose()
+  controlsHandle = null
   rendererHandle?.dispose()
   rendererHandle = null
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true })
@@ -300,8 +370,8 @@ export async function createExperience(canvas) {
   camera.lookAt(0, 0, 0)
 
   const sizeScale = { value: window.innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)) }
-  const drifters = createDrifters(dustMap, sizeScale)
-  scene.add(drifters.points)
+  const bubbles = createSeaBubbles(dustMap, sizeScale)
+  scene.add(bubbles.points)
 
   const fish = []
   const fishSources = new Map()
@@ -333,6 +403,20 @@ export async function createExperience(canvas) {
   loading?.classList.add('is-hidden')
   document.body.dataset.ready = 'true'
 
+  const controls = new OrbitControls(camera, canvas)
+  controlsHandle = controls
+  controls.target.set(0, 0.02, 0)
+  controls.enableDamping = true
+  controls.dampingFactor = 0.08
+  controls.enablePan = false
+  controls.enableZoom = false
+  controls.autoRotate = true
+  controls.autoRotateSpeed = 0.7
+  controls.rotateSpeed = 0.7
+  controls.minPolarAngle = Math.PI / 2 - 0.42
+  controls.maxPolarAngle = Math.PI / 2 + 0.36
+  controls.update()
+
   const clockStart = performance.now()
   function frame(now) {
     if (ticket !== generation) return
@@ -340,33 +424,43 @@ export async function createExperience(canvas) {
     const delta = Math.min((now - (frame.last || now)) / 1000, 0.05)
     frame.last = now
     timeUniform.value = elapsed
-    drifters.update(delta)
+    bubbles.update(delta)
     fish.forEach((swimmer) => {
       const spec = swimmer.userData.spec
-      const direction = Math.sign(spec.speed || 1)
+      const path = cruise(spec.heading, spec.phase + elapsed * spec.speed, spec.lane)
       swimmer.position.set(
-        wrap(spec.phase + elapsed * spec.speed),
-        spec.y + Math.sin(elapsed * 0.32 + spec.phase) * 0.1,
-        spec.z,
+        path.x,
+        spec.y + Math.sin(elapsed * 0.28 + spec.phase) * 0.24,
+        path.z,
       )
-      swimmer.rotation.y = direction > 0 ? Math.PI / 2 : -Math.PI / 2
+      swimmer.rotation.set(
+        Math.sin(elapsed * 0.35 + spec.phase) * 0.07,
+        path.yaw,
+        Math.sin(elapsed * 0.7 + spec.phase) * 0.08,
+      )
+      fadeModel(swimmer, edgeFade(path.x, path.z))
     })
     sardines.seeds.forEach((seed, index) => {
+      const path = cruise(seed.heading, elapsed * seed.speed, 0)
+      const side = seed.heading + Math.PI / 2
       dummy.position.set(
-        wrap(seed.x + elapsed * seed.speed * seed.dir),
-        seed.y + Math.sin(elapsed * 0.45 + seed.phase) * 0.16,
-        seed.z + Math.sin(elapsed * 0.18 + seed.phase) * 0.22,
+        wrap(seed.x + path.x + Math.cos(seed.heading) * seed.along + Math.cos(side) * seed.aside),
+        seed.y + seed.rise + Math.sin(elapsed * 0.45 + seed.phase) * 0.16,
+        wrap(seed.z + path.z + Math.sin(seed.heading) * seed.along + Math.sin(side) * seed.aside),
       )
       dummy.scale.setScalar(seed.scale)
       dummy.rotation.set(
-        Math.sin(elapsed * 0.5 + seed.phase) * 0.06,
-        seed.dir > 0 ? Math.PI / 2 : -Math.PI / 2,
-        Math.sin(elapsed * 0.9 + seed.phase) * 0.08,
+        Math.sin(elapsed * 0.5 + seed.phase) * 0.05,
+        path.yaw,
+        Math.sin(elapsed * 0.9 + seed.phase) * 0.07,
       )
       dummy.updateMatrix()
       sardines.mesh.setMatrixAt(index, dummy.matrix)
+      sardines.fades[index] = edgeFade(dummy.position.x, dummy.position.z)
     })
     sardines.mesh.instanceMatrix.needsUpdate = true
+    sardines.mesh.geometry.attributes.instanceFade.needsUpdate = true
+    controls.update()
     renderer.render(scene, camera)
     frameId = requestAnimationFrame(frame)
   }

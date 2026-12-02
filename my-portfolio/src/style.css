@@ -18,6 +18,12 @@ body {
   height: 100%;
   display: block;
   background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+#webgl:active {
+  cursor: grabbing;
 }
 
 html::-webkit-scrollbar,
