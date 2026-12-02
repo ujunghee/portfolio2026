@@ -1,5 +1,6 @@
 import {
   ACESFilmicToneMapping,
+  AdditiveBlending,
   Box3,
   BufferGeometry,
   Color,
@@ -12,9 +13,11 @@ import {
   HemisphereLight,
   InstancedBufferAttribute,
   InstancedMesh,
+  Mesh,
   NormalBlending,
   Object3D,
   PerspectiveCamera,
+  PlaneGeometry,
   Points,
   Quaternion,
   SRGBColorSpace,
@@ -186,10 +189,10 @@ function cruise(heading, travel, lane) {
 }
 
 function createSeaBubbles(map, sizeScale) {
-  const count = 220
-  const span = 6.2
-  const low = -2.4
-  const high = 2.4
+  const count = 160
+  const span = 5.4
+  const low = -2.2
+  const high = 2.3
   const positions = new Float32Array(count * 3)
   const sizes = new Float32Array(count)
   const alphas = new Float32Array(count)
@@ -198,14 +201,15 @@ function createSeaBubbles(map, sizeScale) {
   const homeX = new Float32Array(count)
   const homeZ = new Float32Array(count)
   for (let i = 0; i < count; i += 1) {
-    homeX[i] = (Math.random() - 0.5) * span * 2
-    homeZ[i] = (Math.random() - 0.5) * span * 2
+    const near = i < 48
+    homeX[i] = (Math.random() - 0.5) * (near ? 3.2 : span * 2)
+    homeZ[i] = near ? 1.4 + Math.random() * 2.4 : (Math.random() - 0.5) * span * 2
     positions[i * 3] = homeX[i]
     positions[i * 3 + 1] = low + Math.random() * (high - low)
     positions[i * 3 + 2] = homeZ[i]
-    sizes[i] = 0.038 + Math.random() * 0.034
-    alphas[i] = 0.62 + Math.random() * 0.28
-    speed[i] = 0.06 + Math.random() * 0.07
+    sizes[i] = near ? 0.028 + Math.random() * 0.02 : 0.018 + Math.random() * 0.016
+    alphas[i] = near ? 0.28 + Math.random() * 0.18 : 0.18 + Math.random() * 0.16
+    speed[i] = 0.07 + Math.random() * 0.08
     phase[i] = Math.random() * Math.PI * 2
   }
   const geometry = new BufferGeometry()
@@ -259,13 +263,136 @@ function createBubbleMaterial(map, sizeScale) {
       uniform sampler2D uMap;
       varying float vAlpha;
       void main() {
-        vec4 tex = texture2D(uMap, gl_PointCoord);
-        if (tex.a < 0.04) discard;
-        float alpha = min(max(tex.a, 0.45) * vAlpha, 0.78);
-        gl_FragColor = vec4(1.0, 1.0, 1.0, alpha);
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float radius = length(uv);
+        if (radius > 0.48) discard;
+        float rim = smoothstep(0.18, 0.42, radius) * smoothstep(0.48, 0.34, radius);
+        float skin = smoothstep(0.46, 0.12, radius);
+        float glint = smoothstep(0.14, 0.0, length(uv - vec2(-0.12, 0.14)));
+        float alpha = (skin * 0.08 + rim * 0.42 + glint * 0.18) * vAlpha;
+        if (alpha < 0.02) discard;
+        vec3 rgb = mix(vec3(0.62, 0.84, 0.95), vec3(0.9, 0.97, 1.0), rim);
+        gl_FragColor = vec4(rgb, alpha);
       }
     `,
   })
+}
+
+function createGodRays() {
+  const group = new Group()
+  const geometry = new PlaneGeometry(1, 1, 1, 24)
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    fog: false,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+    uniforms: {
+      uTime: timeUniform,
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec2 vUv;
+      void main() {
+        float along = 1.0 - vUv.y;
+        float edge = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
+        float fall = pow(along, 1.35);
+        float shimmer = 0.82 + 0.18 * sin(uTime * 0.35 + vUv.y * 7.0 + vUv.x * 3.0);
+        float alpha = edge * fall * shimmer * 0.055;
+        if (alpha < 0.004) discard;
+        vec3 tint = mix(vec3(0.55, 0.82, 0.95), vec3(0.78, 0.94, 1.0), along);
+        gl_FragColor = vec4(tint, alpha);
+      }
+    `,
+  })
+  const shafts = [
+    { x: -1.8, z: -1.2, yaw: 0.18, width: 1.5, height: 14 },
+    { x: 0.35, z: -2.4, yaw: -0.1, width: 1.9, height: 16 },
+    { x: 2.1, z: -0.6, yaw: 0.28, width: 1.35, height: 13 },
+    { x: -0.7, z: 1.6, yaw: -0.22, width: 1.2, height: 12 },
+    { x: 1.4, z: 2.2, yaw: 0.12, width: 1.6, height: 15 },
+  ]
+  shafts.forEach((spec) => {
+    const mesh = new Mesh(geometry, material)
+    mesh.position.set(spec.x, 4.8, spec.z)
+    mesh.scale.set(spec.width, spec.height, 1)
+    mesh.rotation.y = spec.yaw
+    mesh.rotation.x = -0.08
+    mesh.renderOrder = 1
+    mesh.frustumCulled = false
+    group.add(mesh)
+  })
+  return group
+}
+
+function createPlankton(sizeScale) {
+  const count = 520
+  const positions = new Float32Array(count * 3)
+  const sizes = new Float32Array(count)
+  const alphas = new Float32Array(count)
+  for (let i = 0; i < count; i += 1) {
+    positions[i * 3] = (Math.random() - 0.5) * 22
+    positions[i * 3 + 1] = (Math.random() - 0.5) * 16
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 22
+    sizes[i] = 0.008 + Math.random() * 0.014
+    alphas[i] = 0.08 + Math.random() * 0.14
+  }
+  const geometry = new BufferGeometry()
+  geometry.setAttribute('position', new Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('aSize', new Float32BufferAttribute(sizes, 1))
+  geometry.setAttribute('aAlpha', new Float32BufferAttribute(alphas, 1))
+  const material = new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    blending: AdditiveBlending,
+    uniforms: {
+      uSizeScale: sizeScale,
+      uTime: timeUniform,
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aAlpha;
+      varying float vAlpha;
+      uniform float uSizeScale;
+      uniform float uTime;
+      void main() {
+        vec3 p = position;
+        p.x += sin(uTime * 0.12 + position.y * 0.4) * 0.08;
+        p.z += cos(uTime * 0.1 + position.x * 0.35) * 0.08;
+        vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        gl_PointSize = aSize * uSizeScale / max(-mvPosition.z, 0.2);
+        vAlpha = aAlpha;
+      }
+    `,
+    fragmentShader: `
+      varying float vAlpha;
+      void main() {
+        float radius = length(gl_PointCoord - vec2(0.5));
+        if (radius > 0.48) discard;
+        float alpha = smoothstep(0.48, 0.0, radius) * vAlpha;
+        gl_FragColor = vec4(0.7, 0.9, 1.0, alpha);
+      }
+    `,
+  })
+  const points = new Points(geometry, material)
+  points.frustumCulled = false
+  points.renderOrder = 2
+  return {
+    points,
+    update() {
+      // drift handled in the vertex shader
+    },
+  }
 }
 
 function createSardines(gltf) {
@@ -384,27 +511,33 @@ export async function createExperience(canvas) {
   renderer.setSize(window.innerWidth, window.innerHeight)
   renderer.outputColorSpace = SRGBColorSpace
   renderer.toneMapping = ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.18
+  renderer.toneMappingExposure = 1.22
   renderer.setClearColor(0x000000, 0)
 
   const scene = new Scene()
   scene.background = null
-  scene.fog = new FogExp2(0x5ec8dc, 0.01)
+  scene.fog = new FogExp2(0x6ec8f0, 0.016)
 
-  const camera = new PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.08, 60)
+  const camera = new PerspectiveCamera(30, window.innerWidth / window.innerHeight, 0.08, 80)
   camera.position.set(0, 0.16, 3.42)
 
-  scene.add(new HemisphereLight('#f4fffb', '#49c4dc', 1.85))
+  scene.add(new HemisphereLight('#f5fcff', '#3aa8d0', 1.75))
 
-  const key = new DirectionalLight('#f3fdff', 4.6)
-  key.position.set(-5, 15, 10)
-  key.target.position.set(0, 0.3, 0)
+  const key = new DirectionalLight('#f5fffd', 4.2)
+  key.position.set(-2, 18, 6)
+  key.target.position.set(0, -1.2, 0)
   scene.add(key)
   scene.add(key.target)
 
-  const rim = new DirectionalLight('#b7f4ff', 2.6)
-  rim.position.set(5, 5, -10)
-  rim.target.position.set(0, 0.4, 0)
+  const fill = new DirectionalLight('#7ecce8', 1.55)
+  fill.position.set(4, 4, -8)
+  fill.target.position.set(0, 0.2, 0)
+  scene.add(fill)
+  scene.add(fill.target)
+
+  const rim = new DirectionalLight('#b7f4ff', 2.1)
+  rim.position.set(5, 8, -10)
+  rim.target.position.set(0, 0.2, 0)
   scene.add(rim)
   scene.add(rim.target)
 
@@ -436,6 +569,9 @@ export async function createExperience(canvas) {
   camera.lookAt(0, 0, 0)
 
   const sizeScale = { value: window.innerHeight / (2 * Math.tan((camera.fov * Math.PI) / 360)) }
+  scene.add(createGodRays())
+  const plankton = createPlankton(sizeScale)
+  scene.add(plankton.points)
   const bubbles = createSeaBubbles(dustMap, sizeScale)
   scene.add(bubbles.points)
 
@@ -465,9 +601,18 @@ export async function createExperience(canvas) {
 
   if (ticket !== generation) return
 
-  const loading = document.querySelector('#loading')
-  loading?.classList.add('is-hidden')
   document.body.dataset.ready = 'true'
+
+  const depthLabel = document.querySelector('#depth-label')
+  const updateDepthLabel = () => {
+    if (!depthLabel || depthLabel.dataset.locked === '1') return
+    const maxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1)
+    const progress = Math.min(Math.max(window.scrollY / maxScroll, 0), 1)
+    const meters = Math.round(100 + progress * 3900)
+    depthLabel.textContent = `${meters}m`
+  }
+  updateDepthLabel()
+  window.addEventListener('scroll', updateDepthLabel, { passive: true })
 
   const controls = new OrbitControls(camera, canvas)
   controlsHandle = controls

@@ -6,7 +6,7 @@ body {
   overflow-x: hidden;
   overflow-y: auto;
   scrollbar-width: none;
-  background: linear-gradient(180deg, #8ee7f2 0%, #3cb9d6 58%, #1a93b8 100%) fixed;
+  background: linear-gradient(180deg, #c4f0ff 0%, #6ec8f0 40%, #3aa0d8 72%, #1f7fbe 100%) fixed;
   color: #e7f6ff;
   font-family: "Segoe UI", sans-serif;
 }
@@ -20,6 +20,7 @@ body {
   background: transparent;
   cursor: grab;
   touch-action: none;
+  opacity: 0;
 }
 
 #webgl:active {
@@ -32,8 +33,65 @@ body::-webkit-scrollbar {
 }
 
 #scroll-space {
-  height: 200vh;
+  height: 500vh;
   pointer-events: none;
+}
+
+#site-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 5;
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  box-sizing: border-box;
+  background: transparent;
+  color: #ffffff;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  opacity: 0;
+  pointer-events: none;
+}
+
+#site-header.is-ready {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.header-nav {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.header-nav a {
+  color: inherit;
+  text-decoration: none;
+  display: inline-flex;
+}
+
+.header-nav a:hover {
+  opacity: 0.72;
+}
+
+.header-name {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  display: inline-flex;
+}
+
+.header-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(-14px);
 }
 
 #hud,
@@ -47,6 +105,30 @@ body::-webkit-scrollbar {
   right: 28px;
   bottom: 24px;
   text-align: right;
+}
+
+#depth-label {
+  position: fixed;
+  right: 28px;
+  bottom: 24px;
+  z-index: 2;
+  margin: 0;
+  color: #ffffff;
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  pointer-events: none;
+  user-select: none;
+  display: inline-flex;
+  opacity: 1;
+}
+
+.depth-char {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(18px);
 }
 
 #depth {
@@ -94,13 +176,72 @@ body::-webkit-scrollbar {
   z-index: 4;
   display: grid;
   place-items: center;
-  background: #040b16;
-  transition: opacity 0.6s ease;
+  background: #ffffff;
+  opacity: 1;
 }
 
 #loading.is-hidden {
-  opacity: 0;
   pointer-events: none;
+}
+
+.loading-bubbles {
+  position: relative;
+  width: 42px;
+  height: 54px;
+}
+
+.loading-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95) 0 16%, transparent 40%),
+    radial-gradient(circle at 50% 58%, rgba(120, 196, 230, 0.55) 0 42%, rgba(70, 160, 210, 0.75) 68%, transparent 78%);
+  box-shadow: inset 0 0 0 1px rgba(90, 170, 210, 0.35);
+  opacity: 0;
+  animation: bubble-rise 1.35s ease-in-out infinite;
+}
+
+.loading-bubble:nth-child(1) {
+  width: 8px;
+  height: 8px;
+  margin-left: -12px;
+  animation-delay: 0s;
+}
+
+.loading-bubble:nth-child(2) {
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  animation-delay: 0.22s;
+}
+
+.loading-bubble:nth-child(3) {
+  width: 9px;
+  height: 9px;
+  margin-left: 4px;
+  animation-delay: 0.44s;
+}
+
+@keyframes bubble-rise {
+  0% {
+    transform: translateY(10px) scale(0.55);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-42px) scale(1);
+    opacity: 0;
+  }
 }
 
 #project {

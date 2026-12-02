@@ -4,12 +4,28 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DEEP</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet" />
   </head>
   <body>
     <canvas id="webgl"></canvas>
-    <div id="loading">
-      <span id="loading-text">바닷속을 준비하고 있습니다</span>
+    <header id="site-header">
+      <p class="header-name">yujeonghee</p>
+      <nav class="header-nav" aria-label="Primary">
+        <a href="#about">about</a>
+        <a href="#contact">contact</a>
+        <a href="#project">project</a>
+      </nav>
+    </header>
+    <div id="loading" aria-busy="true" aria-label="loading">
+      <div class="loading-bubbles" aria-hidden="true">
+        <span class="loading-bubble"></span>
+        <span class="loading-bubble"></span>
+        <span class="loading-bubble"></span>
+      </div>
     </div>
+    <div id="depth-label">100m</div>
     <div id="scroll-space"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
