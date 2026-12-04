@@ -842,8 +842,11 @@ export async function createExperience(canvas, { onProgress } = {}) {
   turtleOrient.rotation.set(0, Math.PI / 2, 0)
   const turtleMixer = turtleGltf.animations?.length ? new AnimationMixer(turtleModel) : null
   if (turtleMixer) {
-    const swimClip = turtleGltf.animations.find((clip) => /swim/i.test(clip.name))
+    const swimSource = turtleGltf.animations.find((clip) => /swim/i.test(clip.name))
       || turtleGltf.animations[0]
+    // keep flipper/body rotation only — strip root travel so scroll owns movement
+    const swimClip = swimSource.clone()
+    swimClip.tracks = swimClip.tracks.filter((track) => !/\.position$/i.test(track.name))
     const action = turtleMixer.clipAction(swimClip)
     action.setLoop(LoopRepeat, Infinity)
     action.play()
@@ -1542,7 +1545,7 @@ export async function createExperience(canvas, { onProgress } = {}) {
     lateral.jellyPass = damp(lateral.jellyPass, jellyPass, delta, LATERAL_RATE)
     lateral.sharkPass = damp(lateral.sharkPass, sharkPass, delta, LATERAL_RATE)
 
-    // Turtle: left → right, world-locked at 100m (Lenis handles scroll smoothness)
+    // Turtle: flipper swim loops on time; left→right travel follows scroll
     const turtleActive = turtlePass > 0.02 && turtlePass < 0.98
     turtleHolder.visible = turtleActive
     if (turtleActive) {
