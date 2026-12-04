@@ -24,13 +24,11 @@ import {
   Points,
   PointLight,
   PointsMaterial,
-  Raycaster,
   SphereGeometry,
   SRGBColorSpace,
   Scene,
   ShaderMaterial,
   TextureLoader,
-  Vector2,
   Vector3,
   WebGLRenderer,
 } from 'three'
@@ -44,7 +42,6 @@ import {
   uploadObjectTextures,
 } from '../loadModel.js'
 import { getScrollProgress, scrollByDelta, tickScroll } from '../../scroll.js'
-import { PROJECTS } from './projects.js'
 import { createSeabedSand } from './seabedSand.js'
 
 const simplifyModifier = new SimplifyModifier()
@@ -1327,52 +1324,6 @@ export async function createExperience(canvas, { onProgress } = {}) {
   }
   const LATERAL_RATE = 3.2
 
-  const raycaster = new Raycaster()
-  const pointer = new Vector2()
-  const projectDialog = document.querySelector('#project')
-  const projectButton = document.querySelector('#project-open')
-  let activeProject = 'lanternSchool'
-  function openProject() {
-    if (projectButton.hidden || projectDialog.open) return
-    const project = PROJECTS[activeProject]
-    document.querySelector('#project-title').textContent = project.title
-    document.querySelector('#project-depth').textContent = project.depth
-    document.querySelector('#project-summary').textContent = project.summary
-    projectDialog.showModal()
-  }
-  function hitsMainCreature(event) {
-    const schoolUp = midLanternSchool.mesh.visible
-    if (!schoolUp && !mantaHolder.visible && !jellyGroup.visible && !sharkHolder.visible) return false
-    const rect = canvas.getBoundingClientRect()
-    pointer.set((event.clientX - rect.left) / rect.width * 2 - 1,
-      -(event.clientY - rect.top) / rect.height * 2 + 1)
-    camera.updateMatrixWorld()
-    midLanternSchool.mesh.updateMatrixWorld(true)
-    mantaHolder.updateMatrixWorld(true)
-    jellyGroup.updateMatrixWorld(true)
-    sharkHolder.updateMatrixWorld(true)
-    raycaster.setFromCamera(pointer, camera)
-    const target = activeProject === 'shark' ? sharkHolder
-      : activeProject === 'jellyfish' ? jellyGroup
-        : activeProject === 'manta' ? mantaHolder
-          : midLanternSchool.mesh
-    return raycaster.intersectObject(target, true).length > 0
-  }
-  canvas.addEventListener('pointermove', (event) => {
-    canvas.style.cursor = hitsMainCreature(event) ? 'pointer' : 'default'
-  })
-  let pointerDown = null
-  canvas.addEventListener('pointerdown', (event) => {
-    pointerDown = { x: event.clientX, y: event.clientY }
-  })
-  canvas.addEventListener('click', (event) => {
-    if (pointerDown && Math.hypot(event.clientX - pointerDown.x, event.clientY - pointerDown.y) < 8
-      && hitsMainCreature(event)) openProject()
-    pointerDown = null
-  })
-  projectButton.addEventListener('click', openProject)
-  document.querySelector('#project-close').addEventListener('click', () => projectDialog.close())
-
   canvas.style.cursor = 'default'
   canvas.style.touchAction = 'pan-y'
   canvas.addEventListener(
@@ -1481,6 +1432,7 @@ export async function createExperience(canvas, { onProgress } = {}) {
       lerp(1, 0.08, smoothstep(SHALLOW_DEPTH, TRANSITION_DEPTH, meters)) * (1 - abyssT * 0.85),
       0.2, seabedApproach,
     ))
+    godRays.group.visible = true
 
     bgTop.copy(fogNow).offsetHSL(0, 0, lerp(0.06, -0.01, abyssT))
     bgMid.copy(fogNow)
@@ -1585,8 +1537,6 @@ export async function createExperience(canvas, { onProgress } = {}) {
       sardines.mesh.geometry.attributes.instanceFade.needsUpdate = true
     }
 
-    projectButton.hidden = true
-
     // light X glide only — pass stays on scroll so enter/exit don't lag weirdly
     lateral.lanternPass = damp(lateral.lanternPass, lanternPass, delta, LATERAL_RATE)
     lateral.jellyPass = damp(lateral.jellyPass, jellyPass, delta, LATERAL_RATE)
@@ -1631,9 +1581,6 @@ export async function createExperience(canvas, { onProgress } = {}) {
     const lanternLayerY = metersToY(BELUGA_DEPTH)
     midLanternSchool.mesh.visible = lanternActive
     if (lanternActive) {
-      activeProject = 'lanternSchool'
-      projectButton.hidden = lanternPass < 0.16 || lanternPass > 0.84
-      projectButton.textContent = '샛비늘치 떼 · Project 02 보기'
       lanternLeader.x = lateral.lanternX + Math.sin(elapsed * 0.35) * 0.15
       lanternLeader.y = Math.sin(elapsed * 0.42) * 0.08
       lanternLeader.layerY = lanternLayerY + lerp(0.2, -0.15, lanternPass)
@@ -1696,9 +1643,6 @@ export async function createExperience(canvas, { onProgress } = {}) {
       const mantaOpacity = smoothstep(0.02, 0.12, mantaPass) * (1 - mantaExit)
       fadeModel(mantaHolder, mantaOpacity)
       if (mantaOpacity < 0.04) mantaHolder.visible = false
-      activeProject = 'manta'
-      projectButton.hidden = mantaPass < 0.18 || mantaOpacity < 0.25
-      projectButton.textContent = '대왕쥐가오리 · Project 03 보기'
     } else {
       mantaHolder.userData.armed = false
       lateral.mantaRoll = 0
@@ -1741,11 +1685,6 @@ export async function createExperience(canvas, { onProgress } = {}) {
         auraInnerMesh.scale.setScalar(1.2 + breath * 0.22)
         glow.intensity = (0.28 + breath * 0.32) * jellyPresence
       })
-      if (lateral.jellyPass > 0.18 && lateral.jellyPass < 0.78 && lateral.sharkPass < 0.08) {
-        activeProject = 'jellyfish'
-        projectButton.hidden = lateral.jellyPass < 0.28 || lateral.jellyPass > 0.7
-        projectButton.textContent = '발광 해파리 · Project 04 보기'
-      }
     }
 
     // wreck: soft fade starts near jelly so it reads as distant background behind them
@@ -1779,11 +1718,6 @@ export async function createExperience(canvas, { onProgress } = {}) {
         Math.sin(elapsed * 0.22) * 0.025,
       )
       fadeModel(sharkHolder, sharkOpacity)
-      if (sharkOpacity >= 0.2) {
-        activeProject = 'shark'
-        projectButton.hidden = lateral.sharkPass < 0.12 || lateral.sharkPass > 0.82
-        projectButton.textContent = '가시상어 · Project 05 보기'
-      }
     }
 
     // Lanternfish escorts — only while shark is on screen

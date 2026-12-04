@@ -15,14 +15,16 @@
       });
     </script>
     <title>DEEP</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet" />
   </head>
   <body>
     <canvas id="webgl"></canvas>
     <header id="site-header">
-      <p class="header-name">yujeonghee</p>
+      <p class="header-name" aria-label="yujeonghee">
+        <span class="header-name-mask" aria-hidden="true">
+          <span class="header-name-line is-shown" data-logo-line>yujeonghee</span>
+          <span class="header-name-line" data-logo-line>portfolio-2026</span>
+        </span>
+      </p>
       <nav class="header-nav" aria-label="Primary">
         <a href="#about">about</a>
         <a href="#contact">contact</a>
@@ -45,13 +47,6 @@
       </span>
     </p>
     <div id="scroll-space"></div>
-    <button id="project-open" type="button" hidden>벨루가 · Project 02 보기</button>
-    <dialog id="project" aria-labelledby="project-title">
-      <button id="project-close" type="button" aria-label="프로젝트 닫기">닫기</button>
-      <p id="project-depth"></p>
-      <h2 id="project-title"></h2>
-      <p id="project-summary"></p>
-    </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

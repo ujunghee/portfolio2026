@@ -105,9 +105,48 @@ function splitLetters(nodes, className) {
   return chars
 }
 
-const headerChars = header
-  ? splitLetters([...header.querySelectorAll('.header-name, .header-nav a')], 'header-char')
+const headerName = header?.querySelector('.header-name')
+const logoLines = headerName
+  ? [...headerName.querySelectorAll('[data-logo-line]')]
   : []
+const headerChars = header
+  ? splitLetters([...header.querySelectorAll('.header-nav a')], 'header-char')
+  : []
+
+async function cycleHeaderLogo() {
+  if (logoLines.length < 2) return
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  let active = 0
+  logoLines.forEach((line, index) => {
+    line.classList.toggle('is-shown', index === 0)
+    line.style.transform = index === 0 ? 'translateY(0%)' : 'translateY(110%)'
+  })
+  if (reducedMotion) return
+
+  while (document.body.contains(logoLines[0])) {
+    await wait(2600)
+    const current = logoLines[active]
+    const next = logoLines[(active + 1) % logoLines.length]
+    await Promise.all([
+      animate(current, {
+        transform: ['translateY(0%)', 'translateY(-110%)'],
+      }, {
+        duration: 0.7,
+        easing: [0.45, 0, 0.2, 1],
+      }).finished,
+      animate(next, {
+        transform: ['translateY(110%)', 'translateY(0%)'],
+      }, {
+        duration: 0.7,
+        easing: [0.22, 1, 0.36, 1],
+      }).finished,
+    ])
+    current.classList.remove('is-shown')
+    next.classList.add('is-shown')
+    headerName?.setAttribute('aria-label', next.textContent.trim())
+    active = (active + 1) % logoLines.length
+  }
+}
 
 header?.querySelectorAll('.header-nav a').forEach((link) => {
   const tracks = []
@@ -167,6 +206,14 @@ async function fadeInScene() {
 
   if (header) header.classList.add('is-ready')
 
+  const logoFade = headerName
+    ? animate(
+        headerName,
+        { opacity: [0, 1], transform: ['translateY(10px)', 'translateY(0px)'] },
+        { duration: 0.45, easing: [0.22, 1, 0.36, 1] },
+      ).finished
+    : Promise.resolve()
+
   const headerFade = headerChars.length
     ? animate(
         headerChars,
@@ -199,7 +246,8 @@ async function fadeInScene() {
       })
     : Promise.resolve()
 
-  await Promise.all([sceneFade, headerFade, depthFade])
+  await Promise.all([sceneFade, logoFade, headerFade, depthFade])
+  void cycleHeaderLogo()
 }
 
 async function hideLoading() {
