@@ -41,6 +41,7 @@ import {
   preloadModels,
   uploadObjectTextures,
 } from '../loadModel.js'
+import { assetUrl } from '../../assetUrl.js'
 import { getScrollProgress, scrollByDelta, tickScroll } from '../../scroll.js'
 import { createSeabedSand } from './seabedSand.js'
 
@@ -111,9 +112,9 @@ function packInSchool(rx, ry, rz) {
 
 // 15–100m: sardine + blue tang + butterflyfish
 const SHALLOW_SPECIES = [
-  { url: '/web-models/sardine.glb', scale: 0.46, amp: 0.075, tail: 3.2, min: -0.477, max: 0.475 },
-  { url: '/web-models/blue_tang.glb', scale: 0.48, amp: 0.07, tail: 2.8, min: -0.477, max: 0.474 },
-  { url: '/web-models/butterflyfish.glb', scale: 0.3, amp: 0.1, tail: 1.8, min: -0.951, max: 0.951 },
+  { url: assetUrl('web-models/sardine.glb'), scale: 0.46, amp: 0.075, tail: 3.2, min: -0.477, max: 0.475 },
+  { url: assetUrl('web-models/blue_tang.glb'), scale: 0.48, amp: 0.07, tail: 2.8, min: -0.477, max: 0.474 },
+  { url: assetUrl('web-models/butterflyfish.glb'), scale: 0.3, amp: 0.1, tail: 1.8, min: -0.951, max: 0.951 },
 ]
 const SHALLOW_FISH = Array.from({ length: 9 }, (_, index) => {
   const row = Math.floor(index / 3)
@@ -176,7 +177,7 @@ const MIDWATER_FISH = MIDWATER_POCKETS.flatMap((pocket) =>
 
 const DEEP_SPECIES = [
   SHALLOW_SPECIES[0],
-  { url: '/web-models/lanternfish.glb', scale: 0.13, amp: 0.32, tail: 4.2,
+  { url: assetUrl('web-models/lanternfish.glb'), scale: 0.13, amp: 0.32, tail: 4.2,
     min: -0.480225, max: 0.477295, tailMotion: 'lantern' },
 ]
 const DEEP_FISH = [260, 320].flatMap((layer) =>
@@ -761,30 +762,30 @@ export async function createExperience(canvas, { onProgress } = {}) {
   // Load + build EVERY asset during the loading screen (nothing deferred to dive depth)
   const allAssetUrls = [
     ...new Set([
-      '/web-models/Seabed_Terrain_Patch_.glb',
-      '/web-models/underwater_rock_spire.glb',
-      '/web-models/UnderwaterStoneArchMo.glb',
-      '/web-models/coral.glb',
-      '/web-models/glow_coral.glb',
-      '/web-models/kelp.glb',
-      '/web-models/shipwreck.glb',
-      '/web-models/temple_ruins.glb',
-      '/web-models/treasure_chest.glb',
-      '/web-models/turtle.glb',
-      '/web-models/lanternfish.glb',
-      '/web-models/manta_ray.glb',
-      '/web-models/Moon_Jellyfish_Low_Po.glb',
-      '/web-models/dogfish_shark.glb',
-      '/web-models/sardine.glb',
-      '/web-models/blue_tang.glb',
-      '/web-models/butterflyfish.glb',
+      assetUrl('web-models/Seabed_Terrain_Patch_.glb'),
+      assetUrl('web-models/underwater_rock_spire.glb'),
+      assetUrl('web-models/UnderwaterStoneArchMo.glb'),
+      assetUrl('web-models/coral.glb'),
+      assetUrl('web-models/glow_coral.glb'),
+      assetUrl('web-models/kelp.glb'),
+      assetUrl('web-models/shipwreck.glb'),
+      assetUrl('web-models/temple_ruins.glb'),
+      assetUrl('web-models/treasure_chest.glb'),
+      assetUrl('web-models/turtle.glb'),
+      assetUrl('web-models/lanternfish.glb'),
+      assetUrl('web-models/manta_ray.glb'),
+      assetUrl('web-models/Moon_Jellyfish_Low_Po.glb'),
+      assetUrl('web-models/dogfish_shark.glb'),
+      assetUrl('web-models/sardine.glb'),
+      assetUrl('web-models/blue_tang.glb'),
+      assetUrl('web-models/butterflyfish.glb'),
       ...COMPANIONS.map((spec) => spec.url),
     ]),
   ]
   const textureUrls = [
-    '/textures/BubbleSimple.png',
-    '/textures/sand-web/color.webp',
-    '/textures/sand-web/normal.png',
+    assetUrl('textures/BubbleSimple.png'),
+    assetUrl('textures/sand-web/color.webp'),
+    assetUrl('textures/sand-web/normal.png'),
   ]
   report(0.02, '모델 불러오는 중')
 
@@ -818,10 +819,10 @@ export async function createExperience(canvas, { onProgress } = {}) {
   const sunRimBase = 2.1
   const sunHemiBase = 1.85
 
-  const dustMap = preloadedTextures.get('/textures/BubbleSimple.png')
+  const dustMap = preloadedTextures.get(assetUrl('textures/BubbleSimple.png'))
   dustMap.colorSpace = SRGBColorSpace
 
-  const turtleGltf = await loadModel('/web-models/turtle.glb')
+  const turtleGltf = await loadModel(assetUrl('web-models/turtle.glb'))
   const turtleModel = turtleGltf.scene
   prepareMaterials(turtleModel)
   const turtleHolder = new Group()
@@ -892,7 +893,7 @@ export async function createExperience(canvas, { onProgress } = {}) {
   }
 
   // Project 02 — round lanternfish bait-ball (replaces beluga)
-  const lanternGltf = await loadModel('/web-models/lanternfish.glb')
+  const lanternGltf = await loadModel(assetUrl('web-models/lanternfish.glb'))
   prepareMaterials(lanternGltf.scene)
   const midLanternSchool = createSardines(lanternGltf, [{
     layer: BELUGA_DEPTH,
@@ -916,7 +917,7 @@ export async function createExperience(canvas, { onProgress } = {}) {
   midLanternSchool.mesh.name = 'lanternfish-school-project-02'
   scene.add(midLanternSchool.mesh)
 
-  const mantaGltf = await loadModel('/web-models/manta_ray.glb')
+  const mantaGltf = await loadModel(assetUrl('web-models/manta_ray.glb'))
   const mantaModel = cloneModel(mantaGltf.scene)
   mantaModel.traverse((child) => {
     if (child.isMesh) child.geometry = lightenGeometry(child.geometry, 0.48)
@@ -962,7 +963,7 @@ export async function createExperience(canvas, { onProgress } = {}) {
   scene.add(mantaHolder)
 
   // low-poly jelly (~1.9k verts) instead of full jellyfish (~41k × 3)
-  const jellyGltf = await loadModel('/web-models/Moon_Jellyfish_Low_Po.glb')
+  const jellyGltf = await loadModel(assetUrl('web-models/Moon_Jellyfish_Low_Po.glb'))
   const jellyGroup = new Group()
   jellyGroup.name = 'glowing-jellyfish-project-04'
   // one soft aura per jelly (was two) — additive transparent draws are expensive
@@ -1076,7 +1077,7 @@ export async function createExperience(canvas, { onProgress } = {}) {
   scene.add(abyssSchool.mesh)
 
   // Project 05 — dogfish shark: largest, left → right, with lanternfish escorts
-  const sharkGltf = await loadModel('/web-models/dogfish_shark.glb')
+  const sharkGltf = await loadModel(assetUrl('web-models/dogfish_shark.glb'))
   const sharkModel = cloneModel(sharkGltf.scene)
   sharkModel.traverse((child) => {
     if (child.isMesh) child.geometry = lightenGeometry(child.geometry, 0.55)
@@ -1202,7 +1203,7 @@ export async function createExperience(canvas, { onProgress } = {}) {
 
   let seabedLookArmed = false
 
-  const sardineGltf = await loadModel('/web-models/sardine.glb')
+  const sardineGltf = await loadModel(assetUrl('web-models/sardine.glb'))
   prepareMaterials(sardineGltf.scene)
   const sardines = createSardines(
     sardineGltf,

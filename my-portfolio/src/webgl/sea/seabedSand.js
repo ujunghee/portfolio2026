@@ -13,6 +13,7 @@ import {
   SRGBColorSpace,
   TextureLoader,
 } from 'three'
+import { assetUrl } from '../../assetUrl.js'
 import { createSeabedProps } from './seabedProps.js'
 
 const TERRAIN_SIZE = 520
@@ -35,7 +36,7 @@ async function loadSandTextures() {
   // albedo + normal only — skip roughness/height (displacement is expensive every frame)
   const [map, normalMap] = await Promise.all(
     ['color.webp', 'normal.png'].map(async (name) => {
-      const texture = await loader.loadAsync(`/textures/sand-web/${name}`)
+      const texture = await loader.loadAsync(assetUrl(`textures/sand-web/${name}`))
       if (name === 'color.webp') texture.colorSpace = SRGBColorSpace
       if (name === 'normal.png') texture.flipY = false
       return applyRepeat(texture)

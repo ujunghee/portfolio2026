@@ -9,6 +9,7 @@ import {
   Vector3,
 } from 'three'
 import { SimplifyModifier } from 'three/addons/modifiers/SimplifyModifier.js'
+import { assetUrl } from '../../assetUrl.js'
 import { loadModel, prepareMaterials } from '../loadModel.js'
 
 const simplifyModifier = new SimplifyModifier()
@@ -157,7 +158,7 @@ export async function createSeabedProps(getSurfaceY) {
     'temple_ruins',
     'treasure_chest',
   ]
-  const models = await Promise.all(files.map((name) => loadModel(`/web-models/${name}.glb`)))
+  const models = await Promise.all(files.map((name) => loadModel(assetUrl(`web-models/${name}.glb`))))
   const sources = Object.fromEntries(files.map((name, i) => [name, models[i].scene]))
 
   // aggressive decimate — same props, fewer verts
