@@ -1376,18 +1376,18 @@ export async function createExperience(canvas, { onProgress } = {}) {
     const seabedMode = meters >= SEABED_VISIBLE
     const seabedApproach = smoothstep(SEABED_SHOW, SEABED_VISIBLE, meters)
     const seabedLook = smoothstep(SEABED_SHOW, 660, meters)
-    // faint light while jelly is up (background read), full light on approach
+    // readable while jelly is up, then full light on approach
     const seabedReveal = Math.max(
-      smoothstep(SEABED_PREP, 520, meters) * 0.45,
+      smoothstep(SEABED_PREP, 500, meters) * 0.72,
       smoothstep(SEABED_SHOW, 650, meters),
     )
     seabed.group.visible = seabedPrep
     if (seabedPrep) {
-      seabed.key.intensity = lerp(0, 3.4, seabedReveal)
-      if (seabed.fill) seabed.fill.intensity = lerp(0, 1.15, seabedReveal)
-      if (seabed.bounce) seabed.bounce.intensity = lerp(0, 0.7, seabedReveal)
-      if (seabed.ambient) seabed.ambient.intensity = lerp(0, 0.85, seabedReveal)
-      if (seabed.pool) seabed.pool.intensity = lerp(0, 2.2, seabedReveal)
+      seabed.key.intensity = lerp(0, 3.8, seabedReveal)
+      if (seabed.fill) seabed.fill.intensity = lerp(0, 1.35, seabedReveal)
+      if (seabed.bounce) seabed.bounce.intensity = lerp(0, 0.85, seabedReveal)
+      if (seabed.ambient) seabed.ambient.intensity = lerp(0, 1.05, seabedReveal)
+      if (seabed.pool) seabed.pool.intensity = lerp(0, 2.6, seabedReveal)
     }
     if (seabedMode && !seabedLookArmed) {
       seabed.applyAbyssLook(scene, renderer)
@@ -1690,9 +1690,9 @@ export async function createExperience(canvas, { onProgress } = {}) {
       })
     }
 
-    // wreck: soft fade starts near jelly so it reads as distant background behind them
-    const wreckTarget = smoothstep(400, 680, meters)
-    lateral.wreckOpacity = damp(lateral.wreckOpacity, wreckTarget, delta, 1.6)
+    // wreck + props: soft fade near jelly, a bit faster so they read clearly sooner
+    const wreckTarget = smoothstep(400, 620, meters)
+    lateral.wreckOpacity = damp(lateral.wreckOpacity, wreckTarget, delta, 2.1)
     seabed.setWreckOpacity?.(lateral.wreckOpacity)
 
     // Dogfish shark: waits below from 400m, enters at 500m, grand L→R swim

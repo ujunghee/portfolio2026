@@ -314,9 +314,10 @@ export async function createSeabedProps(getSurfaceY) {
   let wreckSmoothOpacity = 0
   let lastElapsed = 0
 
-  for (const entry of [wreckReveal, chestReveal]) {
-    if (!entry) continue
+  // all props start invisible — fade in softly (no hard pop)
+  for (const entry of reveals) {
     entry.opacity = 0
+    entry.smooth = 0
     entry.model.visible = false
     for (const material of entry.materials) {
       material.transparent = true
@@ -327,28 +328,16 @@ export async function createSeabedProps(getSurfaceY) {
   }
   treasureLight.intensity = 0
 
-  function applyReveal(entry, opacity, { soft = true } = {}) {
+  function applyReveal(entry, opacity) {
     if (!entry) return false
-    if (!soft) {
-      const visible = opacity > 0.2
-      if (entry.opacity === (visible ? 1 : 0) && entry.model.visible === visible) return false
-      entry.opacity = visible ? 1 : 0
-      entry.model.visible = visible
-      for (const material of entry.materials) {
-        material.transparent = false
-        material.opacity = 1
-        material.depthWrite = true
-      }
-      return true
-    }
     if (Math.abs(opacity - entry.opacity) < 0.004) return false
     entry.opacity = opacity
     entry.model.visible = opacity > 0.008
     for (const material of entry.materials) {
-      // snap opaque early — long translucent fades are a major hitch
-      const transparent = opacity < 0.82
+      // go solid sooner so distant props read clearer, not milky
+      const transparent = opacity < 0.55
       material.transparent = transparent
-      material.opacity = transparent ? opacity : 1
+      material.opacity = transparent ? Math.min(1, opacity * 1.35) : 1
       material.depthWrite = !transparent
     }
     return true
@@ -367,8 +356,8 @@ export async function createSeabedProps(getSurfaceY) {
       if (chestLidPivot) chestLidPivot.rotation.x = -chestLidAngle
       treasureLight.intensity = 18
       for (const entry of reveals) {
-        const soft = entry === wreckReveal || entry === chestReveal
-        applyReveal(entry, 1, { soft })
+        entry.smooth = 1
+        applyReveal(entry, 1)
         entry.model.visible = true
       }
     },
@@ -379,8 +368,8 @@ export async function createSeabedProps(getSurfaceY) {
       if (chestLidPivot) chestLidPivot.rotation.x = 0
       treasureLight.intensity = 0
       for (const entry of reveals) {
-        const soft = entry === wreckReveal || entry === chestReveal
-        applyReveal(entry, 0, { soft })
+        entry.smooth = 0
+        applyReveal(entry, 0)
         entry.model.visible = false
       }
     },
@@ -402,20 +391,23 @@ export async function createSeabedProps(getSurfaceY) {
       applyReveal(wreckReveal, wreckSmoothOpacity)
       applyReveal(chestReveal, wreckSmoothOpacity)
 
-      // coral / kelp / ruins: hard show/hide (no translucent fade — big GPU win)
+      // coral / kelp / ruins: soft fade in, then stay crisp
       for (const entry of reveals) {
         if (entry === wreckReveal || entry === chestReveal) continue
         entry.model.getWorldPosition(worldPosition)
         const dx = worldPosition.x - cameraPosition.x
         const dz = worldPosition.z - cameraPosition.z
         const distSq = dx * dx + dz * dz
-        if (distSq > 160 * 160) {
-          applyReveal(entry, 0, { soft: false })
-          continue
+        let target = 0
+        if (distSq <= 180 * 180 && wreckSmoothOpacity > 0.01) {
+          const distance = Math.sqrt(distSq)
+          const t = Math.max(0, Math.min(1, (165 - distance) / 55))
+          // reach full visibility earlier than the wreck fade curve
+          const presence = Math.min(1, wreckSmoothOpacity * 1.45)
+          target = t * t * (3 - 2 * t) * presence
         }
-        const distance = Math.sqrt(distSq)
-        const t = Math.max(0, Math.min(1, (140 - distance) / 70))
-        applyReveal(entry, t * t * (3 - 2 * t), { soft: false })
+        entry.smooth += (target - entry.smooth) * (1 - Math.exp(-delta * 2.4))
+        applyReveal(entry, entry.smooth)
       }
       return false
     },
